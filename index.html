@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Simulasi Pencarian Jalur Robot Gudang (A* vs BFS)</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <style>
+    @layer base {
+      html, body { margin: 0; padding: 0; }
+      body { overscroll-behavior: none; }
+      main > :first-child { margin-top: 0 !important; }
+      main > :last-child { margin-bottom: 0 !important; }
+    }
+    ::-webkit-scrollbar { display: none; }
+
+    /* Custom Industrial Keyframe Animations */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 0.8; }
+      50% { transform: scale(1.35); opacity: 0.2; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    .animate-radar-ping {
+      animation: pulse-ring 1.8s cubic-bezier(0.2, 0, 0, 1) infinite;
+    }
+
+    @keyframes path-pulse {
+      0%, 100% { opacity: 0.95; box-shadow: 0 0 6px rgba(254, 166, 25, 0.5); }
+      50% { opacity: 0.7; box-shadow: 0 0 2px rgba(254, 166, 25, 0.2); }
+    }
+    .laser-guideway {
+      animation: path-pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes spark-beacon {
+      0%, 100% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 3px #339650); }
+      50% { opacity: 0.4; transform: scale(0.85); filter: drop-shadow(0 0 0px #339650); }
+    }
+    .beacon-active {
+      animation: spark-beacon 1.2s ease-in-out infinite;
+    }
+  </style>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-container": "#1b1b1e",
+            "surface-container-highest": "#e3e1ec",
+            "secondary": "#855300",
+            "on-primary-container": "#858387",
+            "surface-container-high": "#e8e7f1",
+            "inverse-primary": "#c8c5ca",
+            "outline": "#77767b",
+            "on-primary-fixed-variant": "#47464a",
+            "on-error": "#ffffff",
+            "surface-dim": "#dad9e3",
+            "surface-container-low": "#f4f2fd",
+            "on-secondary-fixed-variant": "#653e00",
+            "background": "#fbf8ff",
+            "on-primary": "#ffffff",
+            "secondary-fixed-dim": "#ffb95f",
+            "surface-tint": "#5f5e61",
+            "on-tertiary-fixed": "#00210a",
+            "tertiary-fixed-dim": "#79db8d",
+            "surface-container-lowest": "#ffffff",
+            "surface-variant": "#e3e1ec",
+            "surface": "#fbf8ff",
+            "tertiary-container": "#00210a",
+            "on-tertiary": "#ffffff",
+            "on-background": "#1a1b22",
+            "secondary-fixed": "#ffddb8",
+            "error": "#ba1a1a",
+            "on-secondary-fixed": "#2a1700",
+            "on-secondary-container": "#684000",
+            "secondary-container": "#fea619",
+            "on-surface-variant": "#47464b",
+            "outline-variant": "#c8c5cb",
+            "on-tertiary-container": "#339650",
+            "error-container": "#ffdad6",
+            "on-surface": "#1a1b22",
+            "primary-fixed-dim": "#c8c5ca",
+            "tertiary-fixed": "#95f8a7",
+            "on-error-container": "#93000a",
+            "on-primary-fixed": "#1b1b1e",
+            "surface-container": "#eeedf7",
+            "inverse-surface": "#2f3038",
+            "inverse-on-surface": "#f1effa",
+            "surface-bright": "#fbf8ff",
+            "tertiary": "#000000",
+            "on-tertiary-fixed-variant": "#005323",
+            "on-secondary": "#ffffff",
+            "primary-fixed": "#e4e1e6",
+            "primary": "#000000"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-lg": "1rem",
+            "space-md": "0.75rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "gutter-desktop": "1.5rem",
+            "margin-desktop": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "mono-data-sm": ["JetBrains Mono"],
+            "label-caps": ["JetBrains Mono"],
+            "headline-xl": ["Space Grotesk"],
+            "mono-kpi-lg": ["JetBrains Mono"],
+            "headline-sm": ["Space Grotesk"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Space Grotesk"],
+            "headline-xl-mobile": ["Space Grotesk"],
+            "mono-data-md": ["JetBrains Mono"]
+          },
+          "fontSize": {
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "mono-data-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "label-caps": ["10px", { "lineHeight": "12px", "letterSpacing": "0.08em", "fontWeight": "700" }],
+            "headline-xl": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "mono-kpi-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-xl-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "mono-data-md": ["13px", { "lineHeight": "18px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased selection:bg-secondary-container selection:text-black">
+  <!-- Top Fixed Live Navigation Header (Full Width) -->
+  <header class="fixed top-0 left-0 right-0 h-16 bg-surface/95 backdrop-blur-xl z-40 px-4 lg:px-8 flex items-center justify-between border-b border-outline-variant/30 shadow-[0_1px_8px_rgba(0,0,0,0.03)]">
+    <!-- Breadcrumb & Dispatch Badge -->
+    <div class="flex items-center gap-space-md">
+      <div class="flex items-center gap-space-xs text-on-surface-variant">
+        <span class="font-label-caps text-label-caps uppercase tracking-wider">SIMULASI PENCARIAN JALUR ROBOT GUDANG</span>
+        <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+        <span class="font-mono-data-sm text-mono-data-sm text-on-surface font-bold uppercase hidden sm:inline">DUAL SYNCHRONOUS BENCHMARK</span>
+      </div>
+      <div class="hidden md:block h-4 w-px bg-outline-variant"></div>
+      <div class="hidden md:flex items-center gap-2 bg-surface-container-low px-2 py-1 rounded-DEFAULT border border-outline-variant/40">
+        <span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+        <span class="font-mono-data-sm text-mono-data-sm text-on-surface-variant font-medium">A* SEARCH vs BFS</span>
+      </div>
+    </div>
+
+    <!-- Coordinate Reference & Console Icon -->
+    <div class="flex items-center gap-space-md">
+      <div class="flex items-center gap-space-xs px-space-sm py-space-xs bg-surface-container rounded-DEFAULT border border-outline-variant/30">
+        <span class="font-label-caps text-label-caps text-on-surface-variant">COORD REF</span>
+        <span class="font-mono-data-md text-mono-data-md text-primary font-bold" id="headerCoordRef">[X:01, Y:01]</span>
+      </div>
+      <div class="w-8 h-8 rounded-DEFAULT bg-primary flex items-center justify-center text-on-primary shadow-xs">
+        <span class="material-symbols-outlined text-[18px]">terminal</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container (Full Width, tanpa pl-64) -->
+  <main class="w-full pt-16 bg-surface min-h-screen">
+    <div class="flex flex-col w-full">
+      <div class="w-full max-w-[1360px] mx-auto px-4 py-6 font-body-md text-on-surface">
+        <!-- Top Console Header -->
+        <header class="w-full bg-surface-container-lowest p-6 rounded-DEFAULT shadow-xs border border-outline-variant/40 flex flex-col gap-4">
+          <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+            <div class="flex flex-col gap-1 max-w-2xl">
+              <div class="flex items-center gap-2">
+                <span class="inline-block w-2.5 h-2.5 bg-primary"></span>
+                <span class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider font-bold">UAS Kecerdasan Buatan — Kategori B: Intelligent Search</span>
+              </div>
+              <h1 class="font-headline-lg text-headline-lg text-primary tracking-tight font-bold">Simulasi Pencarian Jalur Robot Gudang (A* vs BFS)</h1>
+              <p class="font-body-md text-body-md text-on-surface-variant">Perbandingan Algoritma A* Search (Heuristik Manhattan Distance) vs Breadth-First Search untuk Autonomous Guided Vehicle (AGV) secara berdampingan (Dual Synchronous Grids).</p>
+            </div>
+
+            <!-- Technical Badges -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="px-3 py-1.5 bg-surface-container rounded-DEFAULT flex flex-col border border-outline-variant/40">
+                <span class="font-label-caps text-label-caps text-on-surface-variant">TOPOLOGI</span>
+                <span class="font-mono-data-md text-mono-data-md text-primary font-bold">GRID 12×12 DUAL</span>
+              </div>
+              <div class="px-3 py-1.5 bg-surface-container rounded-DEFAULT flex flex-col border border-outline-variant/40">
+                <span class="font-label-caps text-label-caps text-on-surface-variant">KINEMATIKA</span>
+                <span class="font-mono-data-md text-mono-data-md text-primary font-bold">ORTOGONAL 4-ARAH</span>
+              </div>
+              <div class="px-3 py-1.5 bg-surface-container-high rounded-DEFAULT flex flex-col border border-secondary-container/50">
+                <span class="font-label-caps text-label-caps text-on-secondary-container font-bold">FORMULA HEURISTIK</span>
+                <span class="font-mono-data-md text-mono-data-md text-on-secondary-container font-bold">h(n) = |Δr| + |Δc|</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Collapsible Quick Guide Bar -->
+          <details class="w-full bg-surface-container-low rounded-DEFAULT p-3 group cursor-pointer transition-all border border-outline-variant/30">
+            <summary class="flex items-center justify-between font-label-caps text-label-caps text-on-surface select-none">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[16px] text-primary">info</span>
+                <span class="font-bold tracking-wider uppercase">Petunjuk Singkat Penggunaan &amp; Cara Kerja Sinkronisasi Ganda</span>
+              </div>
+              <span class="material-symbols-outlined text-[16px] transition-transform group-open:rotate-180">expand_more</span>
+            </summary>
+            <div class="mt-2.5 pt-2.5 text-body-sm font-body-sm text-on-surface-variant flex flex-col gap-1.5 border-t border-outline-variant/20">
+              <p>• <strong>Dual Synchronous Grid View:</strong> Kedua grid kiri (A*) dan kanan (BFS) disinkronkan secara langsung. Klik atau tahan &amp; seret pada mode Dinding Rak akan diterapkan ke kedua grid secara identik.</p>
+              <p>• <strong>Simulasi Paralel Sekaligus:</strong> Tekan <span class="font-mono-data-sm text-primary font-bold">Jalankan Simulasi Ganda (A* &amp; BFS Bersamaan)</span> untuk menyaksikan gelombang eksplorasi dan pergerakan AGV pada kedua algoritma secara serentak.</p>
+              <p>• <strong>Telemetri g(n), h(n), f(n):</strong> Arahkan kursor ke sel pada grid untuk melihat nilai aktual <code>g(n)</code>, <code>h(n)</code>, dan <code>f(n)</code> hasil komputasi A* pada bar telemetri.</p>
+            </div>
+          </details>
+        </header>
+
+        <!-- PERSISTENT CENTRAL CONTROL TOOLBAR -->
+        <div class="mt-6 bg-surface-container-lowest p-4 rounded-DEFAULT shadow-xs border border-outline-variant/40 flex flex-col gap-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <!-- Action CTA -->
+            <button class="py-3 px-5 bg-primary hover:bg-primary-container text-on-primary rounded-DEFAULT font-headline-sm text-[16px] flex items-center justify-center gap-2 shadow-sm transition-all transform active:translate-y-0.5 border border-primary font-bold whitespace-nowrap" id="runDualSimBtn" type="button">
+              <span class="material-symbols-outlined text-[20px] text-secondary-container" id="runDualSimIcon">play_arrow</span>
+              <span id="runDualSimBtnText">Jalankan Simulasi Ganda (A* &amp; BFS Bersamaan)</span>
+            </button>
+
+            <!-- Quick Preset Scenario (Tepat 5 Skenario Uji) -->
+            <div class="flex items-center gap-2 flex-1 max-w-md">
+              <label for="scenarioPresetSelect" class="font-label-caps text-label-caps text-on-surface-variant font-bold uppercase whitespace-nowrap">SKENARIO:</label>
+              <select class="w-full bg-surface-container-low text-on-surface font-body-sm text-body-sm py-2 px-3 rounded-DEFAULT outline-none border border-outline-variant/40 cursor-pointer" id="scenarioPresetSelect">
+                <option value="open_aisles">1. Ruang Terbuka</option>
+                <option value="u_turn_rack">2. Hambatan Tengah / Blok U</option>
+                <option value="complex_maze" selected>3. Labirin Kompleks</option>
+                <option value="dead_end">4. Jalan Buntu Total</option>
+                <option value="empty_validation">5. Uji Validasi Input Kosong</option>
+              </select>
+            </div>
+
+            <!-- Mode Klik Sel Selector -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-label-caps text-label-caps text-on-surface-variant font-bold uppercase mr-1">MODE KLIK:</span>
+              <button class="py-1.5 px-3 text-center rounded-DEFAULT font-mono-data-sm text-mono-data-sm bg-primary text-on-primary font-bold shadow-xs transition-all border border-primary flex items-center gap-1 active:scale-95" id="modeWallBtn" type="button">
+                <span class="material-symbols-outlined text-[13px]">grid_4x4</span>
+                <span>Dinding Rak</span>
+              </button>
+              <button class="py-1.5 px-2.5 text-center rounded-DEFAULT font-mono-data-sm text-mono-data-sm bg-surface-container hover:bg-surface-container-high text-on-surface transition-all border border-outline-variant/40 flex items-center gap-1 active:scale-95" id="modeStartBtn" type="button">
+                <span class="w-2 h-2 rounded-full bg-tertiary-container"></span>
+                <span>Set Start</span>
+              </button>
+              <button class="py-1.5 px-2.5 text-center rounded-DEFAULT font-mono-data-sm text-mono-data-sm bg-surface-container hover:bg-surface-container-high text-on-surface transition-all border border-outline-variant/40 flex items-center gap-1 active:scale-95" id="modeGoalBtn" type="button">
+                <span class="w-2 h-2 rounded-full bg-error"></span>
+                <span>Set Goal</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Second Row Toolbar Controls: Speed + Utility Reset -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-outline-variant/20">
+            <!-- Speed Controls -->
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-label-caps text-label-caps text-on-surface-variant font-bold uppercase">KECEPATAN:</span>
+              <div class="flex items-center gap-1">
+                <button class="speed-btn py-1 px-2.5 text-center bg-surface-container text-on-surface rounded-DEFAULT font-mono-data-sm text-mono-data-sm hover:bg-surface-container-high transition-colors border border-outline-variant/30" data-speed="60" type="button">Lambat</button>
+                <button class="speed-btn active-speed py-1 px-2.5 text-center bg-primary text-on-primary rounded-DEFAULT font-mono-data-sm text-mono-data-sm font-bold shadow-xs border border-primary transition-colors" data-speed="25" type="button">Sedang</button>
+                <button class="speed-btn py-1 px-2.5 text-center bg-surface-container text-on-surface rounded-DEFAULT font-mono-data-sm text-mono-data-sm hover:bg-surface-container-high transition-colors border border-outline-variant/30" data-speed="8" type="button">Cepat</button>
+                <button class="speed-btn py-1 px-2.5 text-center bg-surface-container text-on-surface rounded-DEFAULT font-mono-data-sm text-mono-data-sm hover:bg-surface-container-high transition-colors border border-outline-variant/30" data-speed="0" type="button">Instan</button>
+              </div>
+              <span class="font-mono-data-sm text-mono-data-sm text-on-surface-variant ml-1" id="speedStatusLabel">[25ms/step]</span>
+            </div>
+
+            <!-- Reset / Clear Buttons -->
+            <div class="flex items-center gap-2">
+              <button class="py-1.5 px-3 bg-surface-container text-on-surface hover:bg-surface-container-high rounded-DEFAULT font-mono-data-sm text-mono-data-sm transition-all border border-outline-variant/40 flex items-center gap-1.5 active:scale-95" id="clearPathsBtn" type="button">
+                <span class="material-symbols-outlined text-[14px]">layers_clear</span>
+                <span>Bersihkan Jejak</span>
+              </button>
+              <button class="py-1.5 px-3 bg-surface-container text-on-surface hover:bg-surface-container-high rounded-DEFAULT font-mono-data-sm text-mono-data-sm transition-all border border-outline-variant/40 flex items-center gap-1.5 active:scale-95" id="resetGridBtn" type="button">
+                <span class="material-symbols-outlined text-[14px]">restart_alt</span>
+                <span>Reset Grid Penuh</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- VALIDATION ERROR BANNER -->
+        <div id="validationErrorBox" class="hidden mt-4 bg-error-container border border-error text-on-error-container px-4 py-3 rounded-DEFAULT flex items-center gap-2 font-body-md font-semibold shadow-xs" role="alert">
+          <span class="material-symbols-outlined text-[20px] text-error">error</span>
+          <span id="validationErrorText">Validasi Gagal: Titik Start (S) atau Goal (G) belum ditentukan.</span>
+        </div>
+
+        <!-- SIDE-BY-SIDE SUMMARY BADGES / DIRECT KPI COMPARISON BOX -->
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- Metric 1: Saved Nodes -->
+          <div class="bg-surface-container-lowest p-3.5 rounded-DEFAULT shadow-xs border border-outline-variant/40 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="font-label-caps text-label-caps text-on-surface-variant uppercase font-bold">SELISIH NODE DIEKSPLORASI</span>
+              <span class="material-symbols-outlined text-[16px] text-tertiary-container">energy_savings_leaf</span>
+            </div>
+            <div class="my-1.5">
+              <span class="font-mono-kpi-lg text-mono-kpi-lg text-tertiary-container font-bold" id="topSavedNodesBadge">-</span>
+            </div>
+            <span class="font-mono-data-sm text-mono-data-sm text-on-surface-variant" id="topEfficiencyRatioBadge">-</span>
+          </div>
+
+          <!-- Metric 2: Route Length -->
+          <div class="bg-surface-container-lowest p-3.5 rounded-DEFAULT shadow-xs border border-outline-variant/40 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="font-label-caps text-label-caps text-on-surface-variant uppercase font-bold">PANJANG RUTE HASIL</span>
+              <span class="material-symbols-outlined text-[16px] text-secondary">route</span>
+            </div>
+            <div class="my-1.5">
+              <span class="font-mono-kpi-lg text-mono-kpi-lg text-primary font-bold" id="topRouteLengthBadge">-</span>
+            </div>
+            <span class="font-mono-data-sm text-mono-data-sm text-on-surface-variant" id="topOptimalityBadge">Menunggu hasil pencarian</span>
+          </div>
+
+          <!-- Metric 3: Search Character Contrast -->
+          <div class="bg-surface-container-lowest p-3.5 rounded-DEFAULT shadow-xs border border-outline-variant/40 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="font-label-caps text-label-caps text-on-surface-variant uppercase font-bold">VISUAL CONTRAST SEARCH</span>
+              <span class="material-symbols-outlined text-[16px] text-secondary-container">compare</span>
+            </div>
+            <div class="my-1.5">
+              <span class="font-mono-kpi-lg text-[17px] leading-tight text-primary font-bold" id="topContrastBadge">-</span>
+            </div>
+            <span class="font-mono-data-sm text-mono-data-sm text-on-surface-variant" id="topContrastSubtext">Perbandingan jumlah node terjamah A* vs BFS</span>
+          </div>
+        </div>
+
+        <!-- DUAL SYNCHRONOUS GRIDS: SIDE-BY-SIDE MAIN WORKSPACE -->
+        <div class="mt-4 grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+          <!-- LEFT GRID: A* SEARCH (HEURISTIK MANHATTAN) -->
+          <div class="bg-surface-container-lowest p-5 rounded-DEFAULT shadow-xs border border-outline-variant/40 flex flex-col gap-3">
+            <!-- Grid Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-outline-variant/20">
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 bg-secondary-container rounded-xs"></div>
+                <h2 class="font-headline-sm text-[16px] text-primary tracking-tight font-bold">A* SEARCH (HEURISTIK MANHATTAN)</h2>
+              </div>
+              <div class="px-2.5 py-1 bg-tertiary-fixed rounded-DEFAULT flex items-center gap-1.5 text-tertiary-container font-mono-data-sm text-mono-data-sm font-bold border border-tertiary-fixed-dim" id="statusPillAstar">
+                <span class="w-2 h-2 rounded-full bg-on-tertiary-container beacon-active" id="statusDotAstar"></span>
+                <span id="statusPillTextAstar">SIAP</span>
+              </div>
+            </div>
+
+            <!-- 12x12 A* Grid Viewport -->
+            <div class="w-full flex justify-center py-1 overflow-x-auto select-none">
+              <div class="inline-flex flex-col p-3 bg-surface-container-low rounded-DEFAULT border border-outline-variant/40 shadow-inner">
+                <!-- Top Coordinate X Header (0 - 11) -->
+                <div class="flex items-center ml-6 mb-1">
+                  <div class="grid grid-cols-12 gap-1 w-[336px] text-center font-mono-data-sm text-[10px] text-on-surface-variant font-bold">
+                    <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span>
+                  </div>
+                </div>
+                <!-- Grid Rows with Left Y Header (0 - 11) -->
+                <div class="flex items-start">
+                  <div class="flex flex-col gap-1 mr-1.5 text-right justify-around h-[336px] font-mono-data-sm text-[10px] text-on-surface-variant font-bold pr-1">
+                    <span class="h-6 flex items-center justify-end">0</span>
+                    <span class="h-6 flex items-center justify-end">1</span>
+                    <span class="h-6 flex items-center justify-end">2</span>
+                    <span class="h-6 flex items-center justify-end">3</span>
+                    <span class="h-6 flex items-center justify-end">4</span>
+                    <span class="h-6 flex items-center justify-end">5</span>
+                    <span class="h-6 flex items-center justify-end">6</span>
+                    <span class="h-6 flex items-center justify-end">7</span>
+                    <span class="h-6 flex items-center justify-end">8</span>
+                    <span class="h-6 flex items-center justify-end">9</span>
+                    <span class="h-6 flex items-center justify-end">10</span>
+                    <span class="h-6 flex items-center justify-end">11</span>
+                  </div>
+                  <!-- 12x12 Grid Container for A* -->
+                  <div class="grid grid-cols-12 gap-1 w-[336px] h-[336px] bg-surface-container p-1 rounded-DEFAULT border border-outline-variant/50 relative" id="warehouseGridAstar"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mini Telemetry Bar for A* -->
+            <div class="w-full bg-primary-container text-on-primary p-2.5 rounded-DEFAULT shadow-xs flex flex-wrap items-center justify-between gap-2 font-mono-data-sm text-mono-data-sm border border-outline/30">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+                <span class="text-secondary-fixed font-bold">A* TELEMETRI:</span>
+              </div>
+              <div class="text-surface-container-highest tracking-tight font-medium">
+                Dieksplorasi: <span class="text-on-primary font-bold" id="astarExploredCount">0</span> | Jalur: <span class="text-secondary-container font-bold" id="astarPathLenText">-</span> | Waktu: <span class="text-tertiary-fixed font-bold" id="astarRuntime">0.000 ms</span> | Mode: <span class="text-tertiary-fixed font-bold" id="astarModeLabel">Heuristik</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT GRID: BREADTH-FIRST SEARCH (BFS - UNINFORMED) -->
+          <div class="bg-surface-container-lowest p-5 rounded-DEFAULT shadow-xs border border-outline-variant/40 flex flex-col gap-3">
+            <!-- Grid Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-outline-variant/20">
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 bg-outline-variant rounded-xs"></div>
+                <h2 class="font-headline-sm text-[16px] text-primary tracking-tight font-bold">BREADTH-FIRST SEARCH (BFS - UNINFORMED)</h2>
+              </div>
+              <div class="px-2.5 py-1 bg-surface-container rounded-DEFAULT flex items-center gap-1.5 text-on-surface-variant font-mono-data-sm text-mono-data-sm font-bold border border-outline-variant/40" id="statusPillBfs">
+                <span class="w-2 h-2 rounded-full bg-outline"></span>
+                <span id="statusPillTextBfs">SIAP</span>
+              </div>
+            </div>
+
+            <!-- 12x12 BFS Grid Viewport -->
+            <div class="w-full flex justify-center py-1 overflow-x-auto select-none">
+              <div class="inline-flex flex-col p-3 bg-surface-container-low rounded-DEFAULT border border-outline-variant/40 shadow-inner">
+                <!-- Top Coordinate X Header (0 - 11) -->
+                <div class="flex items-center ml-6 mb-1">
+                  <div class="grid grid-cols-12 gap-1 w-[336px] text-center font-mono-data-sm text-[10px] text-on-surface-variant font-bold">
+                    <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span>
+                  </div>
+                </div>
+                <!-- Grid Rows with Left Y Header (0 - 11) -->
+                <div class="flex items-start">
+                  <div class="flex flex-col gap-1 mr-1.5 text-right justify-around h-[336px] font-mono-data-sm text-[10px] text-on-surface-variant font-bold pr-1">
+                    <span class="h-6 flex items-center justify-end">0</span>
+                    <span class="h-6 flex items-center justify-end">1</span>
+                    <span class="h-6 flex items-center justify-end">2</span>
+                    <span class="h-6 flex items-center justify-end">3</span>
+                    <span class="h-6 flex items-center justify-end">4</span>
+                    <span class="h-6 flex items-center justify-end">5</span>
+                    <span class="h-6 flex items-center justify-end">6</span>
+                    <span class="h-6 flex items-center justify-end">7</span>
+                    <span class="h-6 flex items-center justify-end">8</span>
+                    <span class="h-6 flex items-center justify-end">9</span>
+                    <span class="h-6 flex items-center justify-end">10</span>
+                    <span class="h-6 flex items-center justify-end">11</span>
+                  </div>
+                  <!-- 12x12 Grid Container for BFS -->
+                  <div class="grid grid-cols-12 gap-1 w-[336px] h-[336px] bg-surface-container p-1 rounded-DEFAULT border border-outline-variant/50 relative" id="warehouseGridBfs"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mini Telemetry Bar for BFS -->
+            <div class="w-full bg-primary-container text-on-primary p-2.5 rounded-DEFAULT shadow-xs flex flex-wrap items-center justify-between gap-2 font-mono-data-sm text-mono-data-sm border border-outline/30">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-outline-variant"></span>
+                <span class="text-surface-container-highest font-bold">BFS TELEMETRI:</span>
+              </div>
+              <div class="text-surface-container-highest tracking-tight font-medium">
+                Dieksplorasi: <span class="text-on-primary font-bold" id="bfsExploredCount">0</span> | Jalur: <span class="text-secondary-container font-bold" id="bfsPathLenText">-</span> | Waktu: <span class="text-on-primary font-bold" id="bfsRuntime">0.000 ms</span> | Cakupan: <span class="text-secondary-container font-bold" id="bfsGridPctText">0.0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shared Grid Hover Telemetry & Unified Legend -->
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- Hover Coordinate Indicator -->
+          <div class="md:col-span-6 bg-surface-container-lowest p-3 rounded-DEFAULT shadow-xs border border-outline-variant/40 flex items-center justify-between gap-2 font-mono-data-sm text-mono-data-sm">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px] text-secondary-container">radar</span>
+              <span class="text-primary font-bold" id="telemetryCoord">KOORDINAT KURSOR: (1, 1) [Titik Start (S)]</span>
+            </div>
+            <span class="text-on-surface-variant font-medium" id="telemetryFormula">g(n)=0 | h(n)=18 | f(n)=18</span>
+          </div>
+
+          <!-- Horizontal Color Legend -->
+          <div class="md:col-span-6 flex flex-wrap items-center justify-between gap-y-2 gap-x-2 text-body-sm font-body-sm bg-surface-container-lowest p-3 rounded-DEFAULT border border-outline-variant/40">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 bg-tertiary-fixed rounded-DEFAULT flex items-center justify-center font-mono-data-sm text-[9px] font-bold text-tertiary-container shadow-xs">S</span>
+              <span class="text-on-surface font-medium text-[11px]">Start</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 bg-error-container rounded-DEFAULT flex items-center justify-center font-mono-data-sm text-[9px] font-bold text-on-error-container shadow-xs">G</span>
+              <span class="text-on-surface font-medium text-[11px]">Goal</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 bg-primary rounded-DEFAULT flex items-center justify-center text-on-primary shadow-xs">
+                <span class="material-symbols-outlined text-[9px]">grid_4x4</span>
+              </span>
+              <span class="text-on-surface font-medium text-[11px]">Rak Gudang</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 bg-surface-container-high rounded-DEFAULT border border-outline-variant/40 flex items-center justify-center">
+                <span class="w-1 h-1 rounded-full bg-outline/60"></span>
+              </span>
+              <span class="text-on-surface font-medium text-[11px]">Dieksplorasi</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 bg-secondary-container rounded-DEFAULT shadow-xs"></span>
+              <span class="text-on-surface font-medium text-[11px]">Rute Terpendek</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 bg-secondary-fixed-dim rounded-DEFAULT flex items-center justify-center shadow-xs">
+                <span class="material-symbols-outlined text-[10px] text-on-secondary-fixed">navigation</span>
+              </span>
+              <span class="text-on-surface font-bold text-secondary text-[11px]">AGV Robot</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Analytical Section -->
+        <section class="mt-6 bg-surface-container-lowest p-6 rounded-DEFAULT shadow-xs border border-outline-variant/40 flex flex-col gap-6">
+          <!-- Table Header & Title -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between pb-3 border-b border-outline-variant/20 gap-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[22px] text-primary">table_chart</span>
+              <h3 class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">HASIL PERBANDINGAN ALGORITMA: A* VS BREADTH-FIRST SEARCH</h3>
+            </div>
+            <div class="flex items-center gap-2 font-mono-data-sm text-mono-data-sm text-on-surface-variant">
+              <span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+              <span>EVALUASI DETERMINISTIK PADA 144 SEL</span>
+            </div>
+          </div>
+
+          <!-- Comparative Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left font-body-md text-body-md">
+              <thead>
+                <tr class="bg-surface-container-low font-mono-data-sm text-mono-data-sm text-on-surface-variant uppercase border-b border-outline-variant/30">
+                  <th class="py-2.5 px-4 font-bold">Metrik Evaluasi</th>
+                  <th class="py-2.5 px-4 font-bold text-primary">A* Search (Manhattan Heuristic)</th>
+                  <th class="py-2.5 px-4 font-bold text-on-surface">Breadth-First Search (BFS)</th>
+                  <th class="py-2.5 px-4 font-bold text-secondary">Selisih / Keunggulan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-surface-container font-mono-data-md text-mono-data-md">
+                <tr class="hover:bg-surface-container-low transition-colors">
+                  <td class="py-2.5 px-4 text-on-surface font-body-md text-body-md font-medium">Status Kelengkapan</td>
+                  <td class="py-2.5 px-4 text-tertiary-container font-bold" id="tblAstarStatusCell">-</td>
+                  <td class="py-2.5 px-4 text-on-surface" id="tblBfsStatusCell">-</td>
+                  <td class="py-2.5 px-4 text-on-surface-variant" id="tblStatusComparison">-</td>
+                </tr>
+                <tr class="hover:bg-surface-container-low transition-colors">
+                  <td class="py-2.5 px-4 text-on-surface font-body-md text-body-md font-medium">Panjang Jalur Terpendek</td>
+                  <td class="py-2.5 px-4 text-primary font-bold" id="tblAstarPathLen">-</td>
+                  <td class="py-2.5 px-4 text-on-surface" id="tblBfsPathLen">-</td>
+                  <td class="py-2.5 px-4 text-on-surface-variant" id="tblPathLenDiff">-</td>
+                </tr>
+                <tr class="hover:bg-surface-container-low transition-colors">
+                  <td class="py-2.5 px-4 text-on-surface font-body-md text-body-md font-medium">Jumlah Node Dieksplorasi (Kerapatan)</td>
+                  <td class="py-2.5 px-4 text-on-secondary-container font-bold" id="tblAstarNodes">-</td>
+                  <td class="py-2.5 px-4 text-on-surface" id="tblBfsNodes">-</td>
+                  <td class="py-2.5 px-4 text-on-tertiary-container font-bold" id="tblNodesSaved">-</td>
+                </tr>
+                <tr class="hover:bg-surface-container-low transition-colors">
+                  <td class="py-2.5 px-4 text-on-surface font-body-md text-body-md font-medium">Waktu Komputasi CPU (performance.now)</td>
+                  <td class="py-2.5 px-4 text-primary font-bold" id="tblAstarTime">-</td>
+                  <td class="py-2.5 px-4 text-on-surface" id="tblBfsTime">-</td>
+                  <td class="py-2.5 px-4 text-on-surface-variant" id="tblTimeRatio">-</td>
+                </tr>
+                <tr class="bg-surface-container font-bold">
+                  <td class="py-3 px-4 text-primary font-body-md text-body-md">Rasio Penghematan Ruang Pencarian</td>
+                  <td class="py-3 px-4 text-tertiary-container font-mono-data-md text-mono-data-md" colspan="2">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-2 py-0.5 bg-tertiary-fixed text-tertiary-container rounded-DEFAULT font-bold text-mono-data-sm" id="tblEfficiencyBadge">-</span>
+                      <span class="text-on-surface-variant font-normal text-body-sm font-body-sm" id="tblEfficiencySubtext">(Perbandingan efisiensi ruang eksplorasi A* terhadap BFS)</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-4 text-tertiary-container font-semibold" id="tblHeuristicVerdict">-</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Bottom 2-Column Split: Log Viewer & Technical Specs -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 pt-2">
+            <!-- Left: Shortest Path Sequence Log (7 Cols) -->
+            <div class="md:col-span-7 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="font-label-caps text-label-caps text-on-surface-variant font-bold uppercase tracking-wider">RINCIAN KOORDINAT RUTE TERPENDEK (WAYPOINTS)</span>
+                <span class="font-mono-data-sm text-mono-data-sm bg-surface-container px-2 py-0.5 rounded-DEFAULT text-primary font-bold border border-outline-variant/30" id="waypointCountBadge">0 TITIK</span>
+              </div>
+              <div class="bg-surface-container-low p-3.5 rounded-DEFAULT font-mono-data-sm text-mono-data-sm text-on-surface leading-relaxed overflow-x-auto max-h-36 select-all border border-outline-variant/30" id="routeCoordinatesLog">
+                Jalankan simulasi untuk menampilkan koordinat rute terpendek.
+              </div>
+            </div>
+
+            <!-- Right: Technical Notes & Constraints (5 Cols) -->
+            <div class="md:col-span-5 flex flex-col gap-2">
+              <span class="font-label-caps text-label-caps text-on-surface-variant font-bold uppercase tracking-wider">CATATAN TEKNIS &amp; ASUMSI SISTEM</span>
+              <div class="bg-surface-container-low p-3.5 rounded-DEFAULT flex flex-col gap-2 text-body-sm font-body-sm text-on-surface-variant border border-outline-variant/30">
+                <p><strong class="text-on-surface font-semibold">1. Gerakan Ortogonal 4-Arah:</strong> AGV hanya bergerak lurus vertikal &amp; horizontal tanpa perpindahan sudut miring diagonal.</p>
+                <p><strong class="text-on-surface font-semibold">2. Bobot Biaya Seragam c(u,v)=1:</strong> Setiap langkah berjarak 1 unit. Karena heuristik Manhattan bersifat <em>admissible</em>, panjang rute optimal A* dan BFS selalu identik jika jalur tersedia.</p>
+                <p><strong class="text-on-surface font-semibold">3. Grid Diskrit 12×12:</strong> Peta gudang berukuran statis 12×12 (144 sel, indeks baris dan kolom 0–11).</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="ai_engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
