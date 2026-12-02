@@ -4,6 +4,7 @@
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
   <title>Simulasi Pencarian Jalur Robot Gudang (A* vs BFS)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231b1b1e'/%3E%3Cpath d='M16 6L24 24L16 20L8 24Z' fill='%23fea619'/%3E%3C/svg%3E"/>
   <link href="https://fonts.googleapis.com" rel="preconnect"/>
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"/>
@@ -356,13 +357,13 @@
               <div class="inline-flex flex-col p-3 bg-surface-container-low rounded-DEFAULT border border-outline-variant/40 shadow-inner">
                 <!-- Top Coordinate X Header (0 - 11) -->
                 <div class="flex items-center ml-6 mb-1">
-                  <div class="grid grid-cols-12 gap-1 w-[336px] text-center font-mono-data-sm text-[10px] text-on-surface-variant font-bold">
+                  <div class="grid grid-cols-[repeat(12,24px)] gap-1 px-[5px] text-center font-mono-data-sm text-[10px] text-on-surface-variant font-bold">
                     <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span>
                   </div>
                 </div>
                 <!-- Grid Rows with Left Y Header (0 - 11) -->
                 <div class="flex items-start">
-                  <div class="flex flex-col gap-1 mr-1.5 text-right justify-around h-[336px] font-mono-data-sm text-[10px] text-on-surface-variant font-bold pr-1">
+                  <div class="flex flex-col gap-1 mr-1.5 py-[5px] text-right font-mono-data-sm text-[10px] text-on-surface-variant font-bold pr-1">
                     <span class="h-6 flex items-center justify-end">0</span>
                     <span class="h-6 flex items-center justify-end">1</span>
                     <span class="h-6 flex items-center justify-end">2</span>
@@ -377,7 +378,7 @@
                     <span class="h-6 flex items-center justify-end">11</span>
                   </div>
                   <!-- 12x12 Grid Container for A* -->
-                  <div class="grid grid-cols-12 gap-1 w-[336px] h-[336px] bg-surface-container p-1 rounded-DEFAULT border border-outline-variant/50 relative" id="warehouseGridAstar"></div>
+                  <div class="grid grid-cols-[repeat(12,24px)] gap-1 w-fit h-fit bg-surface-container p-1 rounded-DEFAULT border border-outline-variant/50 relative" id="warehouseGridAstar"></div>
                 </div>
               </div>
             </div>
@@ -413,13 +414,13 @@
               <div class="inline-flex flex-col p-3 bg-surface-container-low rounded-DEFAULT border border-outline-variant/40 shadow-inner">
                 <!-- Top Coordinate X Header (0 - 11) -->
                 <div class="flex items-center ml-6 mb-1">
-                  <div class="grid grid-cols-12 gap-1 w-[336px] text-center font-mono-data-sm text-[10px] text-on-surface-variant font-bold">
+                  <div class="grid grid-cols-[repeat(12,24px)] gap-1 px-[5px] text-center font-mono-data-sm text-[10px] text-on-surface-variant font-bold">
                     <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span>
                   </div>
                 </div>
                 <!-- Grid Rows with Left Y Header (0 - 11) -->
                 <div class="flex items-start">
-                  <div class="flex flex-col gap-1 mr-1.5 text-right justify-around h-[336px] font-mono-data-sm text-[10px] text-on-surface-variant font-bold pr-1">
+                  <div class="flex flex-col gap-1 mr-1.5 py-[5px] text-right font-mono-data-sm text-[10px] text-on-surface-variant font-bold pr-1">
                     <span class="h-6 flex items-center justify-end">0</span>
                     <span class="h-6 flex items-center justify-end">1</span>
                     <span class="h-6 flex items-center justify-end">2</span>
@@ -434,7 +435,7 @@
                     <span class="h-6 flex items-center justify-end">11</span>
                   </div>
                   <!-- 12x12 Grid Container for BFS -->
-                  <div class="grid grid-cols-12 gap-1 w-[336px] h-[336px] bg-surface-container p-1 rounded-DEFAULT border border-outline-variant/50 relative" id="warehouseGridBfs"></div>
+                  <div class="grid grid-cols-[repeat(12,24px)] gap-1 w-fit h-fit bg-surface-container p-1 rounded-DEFAULT border border-outline-variant/50 relative" id="warehouseGridBfs"></div>
                 </div>
               </div>
             </div>
